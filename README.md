@@ -2,11 +2,11 @@
 
 BevTesla turns one to eight calibrated video streams into an interactive 3D view in Rerun. It estimates depth with Depth Anything V2 Metric Outdoor Small, projects the observations into the vehicle frame, renders oriented Gaussian splats, and shows YOLOv8 nano detections with per-camera Kalman IDs.
 
-The main entry point is `live_reality.py`. It accepts MP4 files, USB cameras, or RTSP streams. The Argoverse 2 (AV2) replay is a separate, dataset-assisted experiment.
+The main entry point is `python -m bevtesla.live_reality`. It accepts MP4 files, USB cameras, or RTSP streams. The Argoverse 2 (AV2) replay is a separate, dataset-assisted experiment.
 
 ## Requirements
 
-- Python 3.11 or 3.12. The project has been run in WSL/Linux; the live script also resolves the Rerun executable in a Windows virtual environment.
+- Python 3.11 to 3.13, managed by [uv](https://docs.astral.sh/uv/). The project has been run in WSL/Linux; the live script also resolves the Rerun executable in a Windows virtual environment.
 - An NVIDIA GPU with a CUDA-enabled PyTorch installation for the default live command. CPU is supported with `--geometry-device cpu` and FP32 depth, but will be slower. Use the [PyTorch install selector](https://pytorch.org/get-started/locally/) for your system.
 - Your own video and camera calibration. Videos, model weights, RRD recordings, and AV2 data are not included in the repository. DA2 and YOLO weights download on first use.
 
@@ -14,33 +14,29 @@ FFmpeg is only needed for MP4 export and the comparison demo.
 
 ## Install
 
-Clone the repository (or download its ZIP), then run one of these from the repository root:
+Clone the repository (or download its ZIP), then run these from the repository root:
 
 ```bash
 git clone https://github.com/Ga0512/Tesla-BevCam-Clone.git
 cd Tesla-BevCam-Clone
 ```
 
-**Linux or WSL**
+**Any system**
 
 ```bash
-python3 -m venv .venv
-source .venv/bin/activate
-python -m pip install -r requirements.txt
+curl -LsSf https://astral.sh/uv/install.sh | sh
+uv sync
 ```
 
-**Windows PowerShell**
-
-```powershell
-py -3.11 -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install -r requirements.txt
-```
+`uv sync` creates `.venv`, installs the pinned Python from `.python-version` and the
+dependencies from `pyproject.toml`, then installs this project in editable mode, which
+makes `python -m bevtesla.<module>` work from the repository root. The code lives in
+`src/bevtesla/`.
 
 If you expect CUDA, check it before running the pipeline:
 
 ```bash
-python -c "import torch; print(torch.cuda.is_available())"
+uv run python -c "import torch; print(torch.cuda.is_available())"
 ```
 
 ## Start with an MP4
@@ -50,13 +46,13 @@ python -c "import torch; print(torch.cuda.is_available())"
 3. Confirm the video opens and see its actual image size before loading any model:
 
 ```bash
-python live_reality.py --config configs/front.example.json --check-inputs
+uv run python -m bevtesla.live_reality --config configs/front.example.json --check-inputs
 ```
 
 4. Run a ten-frame preview:
 
 ```bash
-python live_reality.py --config configs/front.example.json --max-frames 10 --rrd pointclouds/first/reality.rrd
+uv run python -m bevtesla.live_reality --config configs/front.example.json --max-frames 10 --rrd pointclouds/first/reality.rrd
 ```
 
 The program prints the local Rerun URL after loading the models. Open it to orbit the 3D view and inspect the camera image. It writes the recording to `pointclouds/first/reality.rrd` and the viewer layout to `pointclouds/live/viewer.rbl`. Omit `--max-frames 10` to process a file to its end. Omit `--rrd` if you only want the live viewer.
@@ -68,8 +64,8 @@ On a machine without CUDA, add `--geometry-device cpu`; DA2 will also select CPU
 Use [configs/front_usb.example.json](configs/front_usb.example.json) for a first USB camera (`"source": 0`). Replace the source with another USB index or an RTSP URL, set the measured calibration, then add up to seven more named cameras. Save the result as `configs/car.local.json`.
 
 ```bash
-python live_reality.py --config configs/car.local.json --check-inputs
-python live_reality.py --config configs/car.local.json --rrd pointclouds/car_drive/reality.rrd
+uv run python -m bevtesla.live_reality --config configs/car.local.json --check-inputs
+uv run python -m bevtesla.live_reality --config configs/car.local.json --rrd pointclouds/car_drive/reality.rrd
 ```
 
 `--check-inputs` opens every device, reads a synchronized set, and reports the delivered dimensions and initial skew. The full command processes arriving frames and prints its measured FPS and capture delay; stop with `Ctrl+C`. USB/RTSP cameras need real intrinsics, extrinsics, and suitable upstream synchronization. Host arrival times are not exposure timestamps. See [the vehicle camera guide](docs/cameras.md) for capture mode requests, calibration, and RTSP setup.
@@ -90,10 +86,10 @@ File sources are read frame by frame, with no frame skipping. They must start to
 
 | Command | Use |
 | --- | --- |
-| `python live_reality.py --config configs/front.example.json` | Current one-to-eight-camera MP4/USB/RTSP pipeline |
-| `python main.py --video videos/front.mp4 --max-frames 10` | Earlier front-dashcam pipeline with PLY snapshots and short temporal fusion |
-| `python multicam_reality.py --input datasets/av2_eight_full` | AV2 eight-camera reconstruction with dataset calibration and poses |
-| `python temporal_av2.py` | AV2 replay from an existing RRD, with short static and dynamic history |
+| `uv run python -m bevtesla.live_reality --config configs/front.example.json` | Current one-to-eight-camera MP4/USB/RTSP pipeline |
+| `uv run python -m bevtesla.main --video videos/front.mp4 --max-frames 10` | Earlier front-dashcam pipeline with PLY snapshots and short temporal fusion |
+| `uv run python -m bevtesla.multicam_reality --input datasets/av2_eight_full` | AV2 eight-camera reconstruction with dataset calibration and poses |
+| `uv run python -m bevtesla.temporal_av2` | AV2 replay from an existing RRD, with short static and dynamic history |
 
 The AV2 modes need downloaded dataset files and can be storage-intensive. See [AV2 replay and video demo](docs/av2.md) for the commands and the distinction between live output and dataset-assisted replay.
 
@@ -102,13 +98,13 @@ The AV2 modes need downloaded dataset files and can be storage-intensive. See [A
 - DA2 depth is an estimate in meters, not a LiDAR measurement. More PLY vertices or larger splats do not add depth detail.
 - The live mode uses the configured fixed camera poses. Its 3D boxes are estimated from YOLO and depth, with IDs tracked per camera. It does not have the AV2 replay's ego poses or temporal scene history.
 - Previously observed surfaces can be reused in the AV2 replay. Geometry behind an object that no camera has seen remains unknown.
-- MP4 frame rate is playback rate. It does not measure reconstruction throughput. Check the per-frame timing printed by `live_reality.py` for your hardware.
+- MP4 frame rate is playback rate. It does not measure reconstruction throughput. Check the per-frame timing printed by `bevtesla.live_reality` for your hardware.
 - The geometry is experimental and has not been validated for vehicle control.
 
 ## Tests and code map
 
 ```bash
-python -m unittest discover -s tests -v
+uv run python -m unittest discover -s tests -v
 ```
 
-`stream_sources.py` handles capture and synchronization; `stream_detections.py` handles YOLO and per-camera tracking; `multicam_av2.py` and `cuda_splats.py` build splats; `temporal_av2.py`, `sparse_history.py`, and `dynamic_retention.py` are AV2 replay components.
+The code lives in `src/bevtesla/`: `stream_sources.py` handles capture and synchronization; `stream_detections.py` handles YOLO and per-camera tracking; `multicam_av2.py` and `cuda_splats.py` build splats; `temporal_av2.py`, `sparse_history.py`, and `dynamic_retention.py` are AV2 replay components. [docs/architecture.md](docs/architecture.md) has the full module map.

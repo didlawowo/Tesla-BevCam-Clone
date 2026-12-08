@@ -4,7 +4,7 @@ import unittest
 
 import numpy as np
 
-from rolling_av2 import RollingStaticMap
+from bevtesla.rolling_av2 import RollingStaticMap
 
 
 class SamePose:
@@ -20,12 +20,11 @@ class RollingMapTest(unittest.TestCase):
         scales = np.array([[0.1, 0.1, 0.02]], np.float32)
         quats = np.array([[0, 0, 0, 1]], np.float32)
         current = np.array([[0, 0, 10]], np.float32)
-        scene.add(0, (np.array([[0, 0, 14]], np.float32),
-                      colors, scales, quats))
+        scene.add(0, (np.array([[0, 0, 14]], np.float32), colors, scales, quats))
         self.assertEqual(len(scene.visible_gaps(0, current, {})[0]), 0)
-        scene.add(250_000_000, (
-            np.array([[0.1, 0, 14.1]], np.float32),
-            colors, scales, quats))
+        scene.add(
+            250_000_000, (np.array([[0.1, 0, 14.1]], np.float32), colors, scales, quats)
+        )
         recovered = scene.visible_gaps(250_000_000, current, {})[0]
         self.assertEqual(len(recovered), 1)
         self.assertGreater(recovered[0, 2], 13)

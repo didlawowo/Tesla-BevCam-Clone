@@ -1,11 +1,15 @@
-﻿import unittest
+import unittest
 
 import cv2
 import numpy as np
 
-from fusion import edge_aware_splat_scales, fill_small_depth_holes, splat_scales
-from pointcloud import CameraIntrinsics
-from preprocess import DepthStabilizer, filter_sky_and_hood, sky_mask
+from bevtesla.fusion import (
+    edge_aware_splat_scales,
+    fill_small_depth_holes,
+    splat_scales,
+)
+from bevtesla.pointcloud import CameraIntrinsics
+from bevtesla.preprocess import DepthStabilizer, filter_sky_and_hood, sky_mask
 
 
 class PreprocessTests(unittest.TestCase):

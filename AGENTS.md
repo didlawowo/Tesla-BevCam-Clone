@@ -2,38 +2,37 @@
 
 ## Current scope
 
-`live_reality.py` is the main path: it accepts one to eight named MP4, USB, or RTSP sources with camera intrinsics and extrinsics in JSON. It runs Depth Anything V2 Metric Outdoor Small, renders Gaussian splats in Rerun, and shows YOLOv8 nano detections with per-camera Kalman IDs. `main.py` is the earlier single-dashcam path. `multicam_reality.py` and `temporal_av2.py` are dataset-assisted Argoverse 2 experiments.
+`src/bevtesla/live_reality.py` is the main path (`uv run python -m bevtesla.live_reality`): it accepts one to eight named MP4, USB, or RTSP sources with camera intrinsics and extrinsics in JSON. It runs Depth Anything V2 Metric Outdoor Small, renders Gaussian splats in Rerun, and shows YOLOv8 nano detections with per-camera Kalman IDs. `main.py` is the earlier single-dashcam path. `multicam_reality.py` and `temporal_av2.py` are dataset-assisted Argoverse 2 experiments.
 
 The repository does not include the input videos, dataset, model weights, or generated RRDs. `configs/front.example.json` contains placeholder calibration and expects `videos/front.mp4`. Read [README.md](README.md), [docs/cameras.md](docs/cameras.md), and [docs/av2.md](docs/av2.md) before changing startup instructions.
 
 ## Useful commands
 
 ```bash
-python3 -m venv .venv
-source .venv/bin/activate
-python -m pip install -r requirements.txt
-python live_reality.py --config configs/front.example.json --check-inputs
-python live_reality.py --config configs/front.example.json --max-frames 10
-python -m unittest discover -s tests -v
+uv sync
+uv run python -m bevtesla.live_reality --config configs/front.example.json --check-inputs
+uv run python -m bevtesla.live_reality --config configs/front.example.json --max-frames 10
+uv run python -m unittest discover -s tests -v
 ```
 
 `--check-inputs` opens the configured sources and reads one bundle before loading DA2 or YOLO. File sources are read to their end without dropping frames. Live sources retain the newest frame, with a 100 ms skew limit by default. USB/RTSP configs may request width, height, and FPS with `capture`; drivers can ignore those requests. Live timestamps are host arrival times, not hardware exposure times. Do not imply that camera names provide calibration.
 
-`main.py` starts the Rerun web viewer, streams frames during processing, and writes `pointclouds/reality.rrd` and `pointclouds/viewer.rbl` by default. Its old dashcam input is not included in a clone. `--rrd FILE` records without opening that viewer. The `--scene-map rolling` path is experimental and was visually less sharp than the default short fusion.
+`src/bevtesla/main.py` (`uv run python -m bevtesla.main`) starts the Rerun web viewer, streams frames during processing, and writes `pointclouds/reality.rrd` and `pointclouds/viewer.rbl` by default. Its old dashcam input is not included in a clone. `--rrd FILE` records without opening that viewer. The `--scene-map rolling` path is experimental and was visually less sharp than the default short fusion.
 
 ## Code map
 
-- `stream_sources.py`: JSON validation, file/live capture, sync, and reconnect behavior.
-- `stream_detections.py`: batched YOLO and per-camera Kalman tracking; approximate 3D boxes.
-- `live_reality.py`: current 1–8-camera loop, Rerun viewer, splats, and detections.
-- `main.py`: earlier front-dashcam loop and DA2 estimator. DA2 Metric returns meters; never apply the old DA3 conversion formula.
-- `pointcloud.py`, `preprocess.py`, `fusion.py`: projection, PLY, sky/hood masking, depth stabilization, and short front-camera fusion.
-- `multicam_av2.py`, `multicam_reality.py`, `cuda_splats.py`: calibrated AV2 splats and CUDA geometry.
-- `temporal_av2.py`, `sparse_history.py`, `dynamic_retention.py`: AV2 replay with dataset poses, annotations, and bounded observed history.
-- `visual_road.py`, `visual_cleanup.py`: display-only AV2 splat adjustments.
-- `make_av2_stream_config.py`: maps named AV2 videos to the dataset calibration.
-- `export_reality_mp4_segments.py`, `make_paper_demo_transition.py`: optional video export and an English front-to-surround edit. MP4 FPS is playback rate, not reconstruction throughput.
+- `src/bevtesla/stream_sources.py`: JSON validation, file/live capture, sync, and reconnect behavior.
+- `src/bevtesla/stream_detections.py`: batched YOLO and per-camera Kalman tracking; approximate 3D boxes.
+- `src/bevtesla/live_reality.py`: current 1–8-camera loop, Rerun viewer, splats, and detections.
+- `src/bevtesla/main.py`: earlier front-dashcam loop and DA2 estimator. DA2 Metric returns meters; never apply the old DA3 conversion formula.
+- `src/bevtesla/pointcloud.py`, `src/bevtesla/preprocess.py`, `src/bevtesla/fusion.py`: projection, PLY, sky/hood masking, depth stabilization, and short front-camera fusion.
+- `src/bevtesla/multicam_av2.py`, `src/bevtesla/multicam_reality.py`, `src/bevtesla/cuda_splats.py`: calibrated AV2 splats and CUDA geometry.
+- `src/bevtesla/temporal_av2.py`, `src/bevtesla/sparse_history.py`, `src/bevtesla/dynamic_retention.py`: AV2 replay with dataset poses, annotations, and bounded observed history.
+- `src/bevtesla/visual_road.py`, `src/bevtesla/visual_cleanup.py`: display-only AV2 splat adjustments.
+- `src/bevtesla/make_av2_stream_config.py`: maps named AV2 videos to the dataset calibration.
+- `src/bevtesla/export_reality_mp4_segments.py`, `src/bevtesla/make_paper_demo_transition.py`: optional video export and an English front-to-surround edit. MP4 FPS is playback rate, not reconstruction throughput.
 - `models/ego_graphite_sedan.glb`: CC0 ego model required by the default live and AV2 views; see `models/README.md`.
+- `src/bevtesla/`: the package itself.
 - `tests/`: geometry, capture, tracking, fusion, visual filters, and Rerun API checks.
 
 ## Geometry and limits
@@ -50,4 +49,4 @@ The tested Rerun SDK is 0.44; check the installed version before changing calls 
 
 ## Écarts assumés
 
-- `racine-fichiers` : les modules Python restent à la racine du dépôt, importés à plat les uns par les autres (`from pointcloud import CameraIntrinsics`) et documentés comme commandes depuis la racine (`python live_reality.py …`) ; les sortir casse ces imports, les 23 fichiers de test et le README de l'amont. La mise en paquet est suivie séparément dans #5.
+- `python-version` : `requires-python = ">=3.11,<3.14"` et `.python-version` 3.12, parce que les wheels de `torch` et `torchvision` ne couvrent pas Python 3.14.

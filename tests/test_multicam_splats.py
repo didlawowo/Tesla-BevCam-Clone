@@ -5,26 +5,32 @@ import unittest
 import numpy as np
 from scipy.spatial.transform import Rotation
 
-from multicam_av2 import ego_hood_mask, make_camera_splats
+from bevtesla.multicam_av2 import ego_hood_mask, make_camera_splats
 
 
 class MultiCameraSplatsTest(unittest.TestCase):
     def setUp(self) -> None:
         self.frame = np.zeros((8, 8, 3), np.uint8)
         self.intrinsics = {
-            "width_px": 8, "height_px": 8,
-            "fx_px": 8.0, "fy_px": 8.0,
-            "cx_px": 3.5, "cy_px": 3.5,
+            "width_px": 8,
+            "height_px": 8,
+            "fx_px": 8.0,
+            "fy_px": 8.0,
+            "cx_px": 3.5,
+            "cy_px": 3.5,
         }
 
     def splats(self, depth: np.ndarray):
         return make_camera_splats(
-            self.frame, depth, self.intrinsics,
-            np.eye(3), np.zeros(3), stride=1)
+            self.frame, depth, self.intrinsics, np.eye(3), np.zeros(3), stride=1
+        )
 
     def test_splat_alinha_com_superficie_inclinada(self) -> None:
-        depth = (8.0 + 0.2 * np.arange(8, dtype=np.float32)[:, None]
-                 + np.zeros((8, 8), np.float32))
+        depth = (
+            8.0
+            + 0.2 * np.arange(8, dtype=np.float32)[:, None]
+            + np.zeros((8, 8), np.float32)
+        )
         points, _, scales, quats = self.splats(depth)
         self.assertEqual(len(points), 64)
         normal = Rotation.from_quat(quats[4 * 8 + 4]).as_matrix()[:, 2]
@@ -48,8 +54,11 @@ class MultiCameraSplatsTest(unittest.TestCase):
         self.assertEqual(int(colors[4 * 8 + 3, 3]), 248)
 
     def test_rampa_brusca_de_depth_nao_vira_splat_esticado(self) -> None:
-        depth = (8 + 0.5 * np.arange(8, dtype=np.float32)[None, :]
-                 + np.zeros((8, 8), np.float32))
+        depth = (
+            8
+            + 0.5 * np.arange(8, dtype=np.float32)[None, :]
+            + np.zeros((8, 8), np.float32)
+        )
         _, _, _, quats = self.splats(depth)
         np.testing.assert_allclose(quats[4 * 8 + 4], [0, 0, 0, 1])
 

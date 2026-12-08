@@ -3,18 +3,19 @@ from types import SimpleNamespace
 
 import numpy as np
 
-from stream_detections import LiveDetector
+from bevtesla.stream_detections import LiveDetector
 
 
-FRONT_ROTATION = np.array([[1.0, 0.0, 0.0],
-                           [0.0, 0.0, 1.0],
-                           [0.0, -1.0, 0.0]])
-REAR_ROTATION = np.array([[-1.0, 0.0, 0.0],
-                          [0.0, 0.0, -1.0],
-                          [0.0, -1.0, 0.0]])
-INTRINSICS = {"fx_px": 100.0, "fy_px": 100.0,
-              "cx_px": 64.0, "cy_px": 64.0,
-              "width_px": 128, "height_px": 128}
+FRONT_ROTATION = np.array([[1.0, 0.0, 0.0], [0.0, 0.0, 1.0], [0.0, -1.0, 0.0]])
+REAR_ROTATION = np.array([[-1.0, 0.0, 0.0], [0.0, 0.0, -1.0], [0.0, -1.0, 0.0]])
+INTRINSICS = {
+    "fx_px": 100.0,
+    "fy_px": 100.0,
+    "cx_px": 64.0,
+    "cy_px": 64.0,
+    "width_px": 128,
+    "height_px": 128,
+}
 
 
 class FakeYolo:
@@ -26,9 +27,16 @@ class FakeYolo:
 
     def predict(self, frames, **kwargs):
         self.calls.append(len(frames))
-        return [SimpleNamespace(boxes=SimpleNamespace(
-            xyxy=self.box.copy(), cls=np.array([0]),
-            conf=np.array([0.9], np.float32))) for _ in frames]
+        return [
+            SimpleNamespace(
+                boxes=SimpleNamespace(
+                    xyxy=self.box.copy(),
+                    cls=np.array([0]),
+                    conf=np.array([0.9], np.float32),
+                )
+            )
+            for _ in frames
+        ]
 
 
 class StreamDetectionTests(unittest.TestCase):
@@ -40,12 +48,20 @@ class StreamDetectionTests(unittest.TestCase):
         self.detector = LiveDetector(model=self.yolo, device="cpu")
 
     def item(self, name, rotation=FRONT_ROTATION, timestamp=0.0):
-        return (self.frame, self.depth, INTRINSICS, rotation,
-                self.origin, name, timestamp)
+        return (
+            self.frame,
+            self.depth,
+            INTRINSICS,
+            rotation,
+            self.origin,
+            name,
+            timestamp,
+        )
 
     def test_batch_runs_one_inference_and_uses_camera_extrinsics(self):
-        results = self.detector.detect_batch([
-            self.item("front"), self.item("rear", REAR_ROTATION)])
+        results = self.detector.detect_batch(
+            [self.item("front"), self.item("rear", REAR_ROTATION)]
+        )
         self.assertEqual(self.yolo.calls, [2])
         self.assertEqual(set(results), {"front", "rear"})
         self.assertEqual(results["front"][0].track_id, 1)
@@ -68,8 +84,8 @@ class StreamDetectionTests(unittest.TestCase):
     def test_depth_fallback_retains_detection(self):
         depth = np.full((64, 64), np.nan, np.float32)
         detected = self.detector.detect(
-            self.frame, depth, INTRINSICS, FRONT_ROTATION,
-            self.origin, "front", 0.0)
+            self.frame, depth, INTRINSICS, FRONT_ROTATION, self.origin, "front", 0.0
+        )
         self.assertEqual(len(detected), 1)
         self.assertTrue(detected[0].depth_estimated)
         self.assertIn("~", detected[0].label)

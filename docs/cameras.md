@@ -9,13 +9,13 @@
 3. Check that all configured videos open and their image shapes match the calibration:
 
 ```bash
-python live_reality.py --config configs/front.example.json --check-inputs
+uv run python -m bevtesla.live_reality --config configs/front.example.json --check-inputs
 ```
 
 4. Run the reconstruction:
 
 ```bash
-python live_reality.py --config configs/front.example.json --rrd pointclouds/my_drive/reality.rrd
+uv run python -m bevtesla.live_reality --config configs/front.example.json --rrd pointclouds/my_drive/reality.rrd
 ```
 
 With multiple files, give each camera its own JSON object. All files must start at the same moment and have compatible FPS. They are read by frame index; the pipeline does not search for time offsets. Processing can take longer than the video duration, but it does not skip file frames.
@@ -25,8 +25,8 @@ With multiple files, give each camera its own JSON object. All files must start 
 Start with [configs/front_usb.example.json](../configs/front_usb.example.json). The `source` is a USB index such as `0`. For a network camera, replace it with a URL such as `"rtsp://192.0.2.10/stream"`. Add up to seven more camera objects, each with its own `name`, source, intrinsics, and measured pose. Save your local configuration as `configs/car.local.json` so credentials and private addresses stay out of Git.
 
 ```bash
-python live_reality.py --config configs/car.local.json --check-inputs
-python live_reality.py --config configs/car.local.json --rrd pointclouds/car_drive/reality.rrd
+uv run python -m bevtesla.live_reality --config configs/car.local.json --check-inputs
+uv run python -m bevtesla.live_reality --config configs/car.local.json --rrd pointclouds/car_drive/reality.rrd
 ```
 
 The first command opens every source, reads a synchronized bundle, prints actual image dimensions and initial skew, then exits **without loading DA2 or YOLO**. It checks connectivity and basic timing; it cannot establish whether the camera calibration is correct. The second command prints the local Rerun URL. Stop it with `Ctrl+C`. Use `--max-frames 10` for a short test.

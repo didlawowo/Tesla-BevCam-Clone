@@ -19,8 +19,8 @@ The selected AV2 log has 319 instants at 20 FPS, about 15.95 seconds. Its images
 
 ```bash
 python download_av2_eight.py --all-frames --output datasets/av2_eight_full
-python multicam_reality.py --input datasets/av2_eight_full --geometry-device cuda --stabilize-road --output-dir pointclouds/av2_full_fast
-python temporal_av2.py --input datasets/av2_eight_full --source-rrd pointclouds/av2_full_fast/reality.rrd --max-frames 10
+uv run python -m bevtesla.multicam_reality --input datasets/av2_eight_full --geometry-device cuda --stabilize-road --output-dir pointclouds/av2_full_fast
+uv run python -m bevtesla.temporal_av2 --input datasets/av2_eight_full --source-rrd pointclouds/av2_full_fast/reality.rrd --max-frames 10
 ```
 
 Remove `--max-frames 10` from the last command to process the complete temporal replay. It writes `pointclouds/av2_temporal/reality.rrd`. The temporal stage reads an existing RRD; it does not rerun DA2. Its short history can bring back previously observed static surfaces and briefly retain tracked objects. It cannot recover geometry no camera has observed.

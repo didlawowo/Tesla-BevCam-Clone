@@ -4,8 +4,7 @@
 # tests complète reste une commande explicite). Sans `pre-commit install`, ces
 # hooks ne s'exécutent jamais.
 #
-# Le code Python vient de l'amont et n'est pas formaté ruff : seul le socle
-# certain (syntaxe, noms indéfinis) est vérifié, comme dans `task lint`.
+# ruff lit sa configuration dans pyproject.toml.
 default_install_hook_types: [pre-commit]
 
 repos:
@@ -35,4 +34,4 @@ repos:
     rev: v0.17.3
     hooks:
       - id: ruff
-        args: [--isolated, --select, "E9,F63,F7,F82"]
+      - id: ruff-format

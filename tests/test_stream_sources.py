@@ -12,22 +12,31 @@ from unittest.mock import patch
 import cv2
 import numpy as np
 
-from stream_sources import CameraSpec, MultiCameraSource, load_config
+from bevtesla.stream_sources import CameraSpec, MultiCameraSource, load_config
 
 
-INTRINSICS = {"fx_px": 55, "fy_px": 55, "cx_px": 32, "cy_px": 24,
-              "width_px": 64, "height_px": 48}
+INTRINSICS = {
+    "fx_px": 55,
+    "fy_px": 55,
+    "cx_px": 32,
+    "cy_px": 24,
+    "width_px": 64,
+    "height_px": 48,
+}
 
 
 def entry(name: str, source: int | str) -> dict:
-    return {"name": name, "source": source, "intrinsics": INTRINSICS,
-            "rotation_world_from_camera_xyzw": [0, 0, 0, 1],
-            "translation_world_from_camera_m": [0, 0, 1.5]}
+    return {
+        "name": name,
+        "source": source,
+        "intrinsics": INTRINSICS,
+        "rotation_world_from_camera_xyzw": [0, 0, 0, 1],
+        "translation_world_from_camera_m": [0, 0, 1.5],
+    }
 
 
 def write_video(path: Path, fps: float, frames: int) -> None:
-    writer = cv2.VideoWriter(str(path), cv2.VideoWriter_fourcc(*"MJPG"),
-                             fps, (64, 48))
+    writer = cv2.VideoWriter(str(path), cv2.VideoWriter_fourcc(*"MJPG"), fps, (64, 48))
     if not writer.isOpened():
         raise RuntimeError("OpenCV não conseguiu criar AVI para o teste")
     try:
@@ -44,9 +53,17 @@ class TestStreamSources(unittest.TestCase):
             write_video(root / "front.avi", 10.0, 4)
             write_video(root / "rear.avi", 10.0, 4)
             config = root / "cameras.json"
-            config.write_text(json.dumps({"cameras": [
-                entry("front", "front.avi"), entry("rear", "rear.avi")]}),
-                encoding="utf-8")
+            config.write_text(
+                json.dumps(
+                    {
+                        "cameras": [
+                            entry("front", "front.avi"),
+                            entry("rear", "rear.avi"),
+                        ]
+                    }
+                ),
+                encoding="utf-8",
+            )
             specs = load_config(config)
             self.assertEqual([spec.name for spec in specs], ["front", "rear"])
             self.assertEqual(Path(specs[0].source), (root / "front.avi").resolve())
@@ -55,11 +72,13 @@ class TestStreamSources(unittest.TestCase):
                 bundles = [source.read() for _ in range(4)]
                 self.assertIsNone(source.read())
             self.assertEqual([item.index for item in bundles], list(range(4)))
-            self.assertEqual([round(item.timestamp_s, 2) for item in bundles],
-                             [0.0, 0.1, 0.2, 0.3])
+            self.assertEqual(
+                [round(item.timestamp_s, 2) for item in bundles], [0.0, 0.1, 0.2, 0.3]
+            )
             for camera in ("front", "rear"):
-                self.assertEqual([item.samples[camera].sequence for item in bundles],
-                                 [1, 2, 3, 4])
+                self.assertEqual(
+                    [item.samples[camera].sequence for item in bundles], [1, 2, 3, 4]
+                )
                 values = [int(item.samples[camera].frame.mean()) for item in bundles]
                 self.assertEqual(values, sorted(values))
 
@@ -69,9 +88,17 @@ class TestStreamSources(unittest.TestCase):
             write_video(root / "front.avi", 10.0, 3)
             write_video(root / "rear.avi", 5.0, 3)
             config = root / "cameras.json"
-            config.write_text(json.dumps({"cameras": [
-                entry("front", "front.avi"), entry("rear", "rear.avi")]}),
-                encoding="utf-8")
+            config.write_text(
+                json.dumps(
+                    {
+                        "cameras": [
+                            entry("front", "front.avi"),
+                            entry("rear", "rear.avi"),
+                        ]
+                    }
+                ),
+                encoding="utf-8",
+            )
             with MultiCameraSource(load_config(config), max_skew_ms=40) as source:
                 self.assertIsNotNone(source.read())
                 with self.assertRaisesRegex(ValueError, "fora de sincronismo"):
@@ -81,9 +108,10 @@ class TestStreamSources(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             config = root / "cameras.json"
-            config.write_text(json.dumps({"cameras": [entry("front", 0),
-                                                        entry("front", 1)]}),
-                              encoding="utf-8")
+            config.write_text(
+                json.dumps({"cameras": [entry("front", 0), entry("front", 1)]}),
+                encoding="utf-8",
+            )
             with self.assertRaisesRegex(ValueError, "únicos"):
                 load_config(config)
             invalid = entry("front", 0)
@@ -93,10 +121,14 @@ class TestStreamSources(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "positivos"):
                 load_config(config)
             with self.assertRaisesRegex(ValueError, "misture"):
-                MultiCameraSource([
-                    CameraSpec("front", 0, INTRINSICS, (0, 0, 0, 1), (0, 0, 1.5)),
-                    CameraSpec("rear", "video.mp4", INTRINSICS,
-                               (0, 0, 0, 1), (0, 0, 1.5))])
+                MultiCameraSource(
+                    [
+                        CameraSpec("front", 0, INTRINSICS, (0, 0, 0, 1), (0, 0, 1.5)),
+                        CameraSpec(
+                            "rear", "video.mp4", INTRINSICS, (0, 0, 0, 1), (0, 0, 1.5)
+                        ),
+                    ]
+                )
 
     def test_live_returns_fresh_frames_without_repeating(self) -> None:
         class FakeCapture:
@@ -124,10 +156,11 @@ class TestStreamSources(unittest.TestCase):
             def release(self) -> None:
                 self.closed = True
 
-        specs = [CameraSpec(name, device, INTRINSICS, (0, 0, 0, 1),
-                            (0, 0, 1.5)) for name, device in
-                 (("front", 0), ("rear", 1))]
-        with patch("stream_sources.cv2.VideoCapture", FakeCapture):
+        specs = [
+            CameraSpec(name, device, INTRINSICS, (0, 0, 0, 1), (0, 0, 1.5))
+            for name, device in (("front", 0), ("rear", 1))
+        ]
+        with patch("bevtesla.stream_sources.cv2.VideoCapture", FakeCapture):
             with MultiCameraSource(specs, max_skew_ms=100) as source:
                 self.assertEqual(source.mode, "live")
                 first = source.read(timeout_s=1.0)
@@ -137,10 +170,12 @@ class TestStreamSources(unittest.TestCase):
         self.assertIsNotNone(second)
         self.assertEqual(second.index, first.index + 1)
         for name in ("front", "rear"):
-            self.assertGreater(second.samples[name].sequence,
-                               first.samples[name].sequence)
-        self.assertGreater(second.samples["front"].sequence,
-                           first.samples["front"].sequence + 1)
+            self.assertGreater(
+                second.samples[name].sequence, first.samples[name].sequence
+            )
+        self.assertGreater(
+            second.samples["front"].sequence, first.samples["front"].sequence + 1
+        )
 
     def test_capture_settings_are_reapplied_after_reconnect(self) -> None:
         class FakeCapture:
@@ -175,18 +210,19 @@ class TestStreamSources(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             config = Path(directory) / "cameras.json"
             camera = entry("front", 0)
-            camera["capture"] = {"width_px": 1280, "height_px": 720,
-                                 "fps": 15}
+            camera["capture"] = {"width_px": 1280, "height_px": 720, "fps": 15}
             config.write_text(json.dumps({"cameras": [camera]}), encoding="utf-8")
             specs = load_config(config)
-            with patch("stream_sources.cv2.VideoCapture", FakeCapture):
+            with patch("bevtesla.stream_sources.cv2.VideoCapture", FakeCapture):
                 with MultiCameraSource(specs) as source:
                     self.assertIsNotNone(source.read(timeout_s=1.5))
 
-        expected = [(cv2.CAP_PROP_FRAME_WIDTH, 1280),
-                    (cv2.CAP_PROP_FRAME_HEIGHT, 720),
-                    (cv2.CAP_PROP_FPS, 15.0),
-                    (cv2.CAP_PROP_BUFFERSIZE, 1)]
+        expected = [
+            (cv2.CAP_PROP_FRAME_WIDTH, 1280),
+            (cv2.CAP_PROP_FRAME_HEIGHT, 720),
+            (cv2.CAP_PROP_FPS, 15.0),
+            (cv2.CAP_PROP_BUFFERSIZE, 1),
+        ]
         self.assertGreaterEqual(len(FakeCapture.instances), 2)
         for capture in FakeCapture.instances[:2]:
             self.assertEqual(capture.calls, expected)

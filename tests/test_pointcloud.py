@@ -4,7 +4,7 @@ from pathlib import Path
 
 import numpy as np
 
-from pointcloud import CameraIntrinsics, make_cloud, write_ply, write_splat_ply
+from bevtesla.pointcloud import CameraIntrinsics, make_cloud, write_ply, write_splat_ply
 
 
 class PointCloudTests(unittest.TestCase):
