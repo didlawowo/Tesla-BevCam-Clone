@@ -47,3 +47,7 @@ The RTX 3060 Laptop did not demonstrate 20 FPS for eight live cameras. A cached-
 ## Maintenance
 
 The tested Rerun SDK is 0.44; check the installed version before changing calls such as `rr.Clear(recursive=False)`. Use the project virtual environment. Write new code comments in English. Preserve existing user videos and unrelated local changes. Do not commit generated MP4, RRD, PLY, datasets, or model weights.
+
+## Écarts assumés
+
+- `racine-fichiers` : les modules Python restent à la racine du dépôt, importés à plat les uns par les autres (`from pointcloud import CameraIntrinsics`) et documentés comme commandes depuis la racine (`python live_reality.py …`) ; les sortir casse ces imports, les 23 fichiers de test et le README de l'amont. La mise en paquet est suivie séparément dans #5.
