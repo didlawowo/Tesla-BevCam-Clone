@@ -2,8 +2,8 @@ import unittest
 
 import numpy as np
 
-from online_scene import OnlineSceneMap, advance_pose
-from pointcloud import CameraIntrinsics
+from bevtesla.online_scene import OnlineSceneMap, advance_pose
+from bevtesla.pointcloud import CameraIntrinsics
 
 
 class OnlineSceneTests(unittest.TestCase):
@@ -27,7 +27,8 @@ class OnlineSceneTests(unittest.TestCase):
         depth = np.full((32, 32), 3.0, np.float32)
         intr = CameraIntrinsics(20, 20, 16, 16)
         points, _, movers, _, stats = scene.update(
-            frame, depth, [[12, 12, 20, 20]], (32, 32), intr, 0)
+            frame, depth, [[12, 12, 20, 20]], (32, 32), intr, 0
+        )
         self.assertTrue(stats.pose_valid)
         self.assertGreater(len(points), 0)
         self.assertGreater(len(movers), 0)
@@ -35,7 +36,8 @@ class OnlineSceneTests(unittest.TestCase):
 
         scene._estimate_motion = lambda *_: (np.eye(4), 100)
         points, _, _, _, stats = scene.update(
-            frame, depth, [[12, 12, 20, 20]], (32, 32), intr, 1)
+            frame, depth, [[12, 12, 20, 20]], (32, 32), intr, 1
+        )
         self.assertEqual(len(points), count)
         self.assertEqual(stats.inliers, 100)
 

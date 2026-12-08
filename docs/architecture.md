@@ -8,14 +8,24 @@ repository works on CPU, but the default commands assume CUDA for geometry and d
 This document describes how the code is organised. Setup, calibration and field
 behaviour live in [README.md](../README.md), [cameras.md](cameras.md) and [av2.md](av2.md).
 
+## Layout
+
+- `src/bevtesla/`: the whole Python package, library modules and CLI entry points
+  (`python -m bevtesla.<module>`).
+- `tests/`: one `unittest` module per concern, importing `bevtesla.*`.
+- `configs/`: JSON camera calibration examples; `models/`: the ego GLB;
+  `rerun_live_web/`: the static web view served by `rerun_relay.py`.
+- `pyproject.toml`: dependencies, ruff configuration and the src layout; `uv sync`
+  creates the environment and installs the package in editable mode.
+
 ## Entry points
 
 | Command | Pipeline | Adds |
 | --- | --- | --- |
-| `python live_reality.py --config …` | `stream_sources` → DA2 → `multicam_av2.make_camera_splats` → Rerun | YOLO detections and per-camera Kalman IDs |
-| `python main.py --video …` | single dashcam, `pointcloud` + `fusion` | temporal fusion, PLY snapshots, lane and road helpers |
-| `python multicam_reality.py --input …` | eight AV2 cameras with dataset calibration and poses | dataset-assisted replay |
-| `python temporal_av2.py` | replay of an existing RRD | short static history and tracked-object retention |
+| `uv run python -m bevtesla.live_reality --config …` | `stream_sources` → DA2 → `multicam_av2.make_camera_splats` → Rerun | YOLO detections and per-camera Kalman IDs |
+| `uv run python -m bevtesla.main --video …` | single dashcam, `pointcloud` + `fusion` | temporal fusion, PLY snapshots, lane and road helpers |
+| `uv run python -m bevtesla.multicam_reality --input …` | eight AV2 cameras with dataset calibration and poses | dataset-assisted replay |
+| `uv run python -m bevtesla.temporal_av2` | replay of an existing RRD | short static history and tracked-object retention |
 
 `live_reality.py` is the current path. `main.py` is the earlier single-camera pipeline,
 kept for its PLY export and its short fusion; it is not a subset of the live mode.

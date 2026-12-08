@@ -1,9 +1,7 @@
 version: '3'
 
-# Commandes de développement du dépôt. Sur ce fork, le code Python vient de
-# l'amont et n'est pas formaté ruff : `fmt:check` ne vérifie donc que les
-# fichiers modifiés depuis origin/main, et `lint` couvre le socle certain
-# (syntaxe, noms indéfinis) sans réécrire le code hérité.
+# Commandes de développement du dépôt (uv + ruff). La configuration ruff vit
+# dans pyproject.toml.
 
 tasks:
   default:
@@ -12,30 +10,24 @@ tasks:
     silent: true
 
   install:
-    desc: Créer le venv et installer les dépendances
-    cmds:
-      - python3 -m venv .venv
-      - .venv/bin/python -m pip install --upgrade pip
-      - .venv/bin/python -m pip install -r requirements.txt
+    desc: Créer le venv et installer les dépendances (uv sync)
+    cmds: [uv sync]
 
   fmt:
     desc: Formater le code Python
-    cmds: ['ruff format .']
+    cmds: ['uv run ruff format src tests']
 
   fmt:check:
-    desc: Vérifier le formatage des fichiers Python modifiés depuis origin/main
-    cmds:
-      - |
-        files=$(git diff --name-only origin/main...HEAD -- '*.py')
-        [ -z "$files" ] || ruff format --check $files
+    desc: Vérifier le formatage
+    cmds: ['uv run ruff format --check src tests']
 
   lint:
     desc: Chercher les erreurs certaines (syntaxe, noms indéfinis)
-    cmds: ['ruff check --isolated --select E9,F63,F7,F82 .']
+    cmds: ['uv run ruff check .']
 
   test:
     desc: Lancer la suite de tests
-    cmds: ['python3 -m unittest discover -s tests -v']
+    cmds: ['uv run python -m unittest discover -s tests -v']
 
   ci:
     desc: Pipeline local (format, lint, tests)
@@ -47,4 +39,4 @@ tasks:
   clean:
     desc: Supprimer les caches
     cmds:
-      - rm -rf .ruff_cache .pytest_cache __pycache__ tests/__pycache__
+      - rm -rf .ruff_cache .pytest_cache __pycache__ src/bevtesla/__pycache__ tests/__pycache__

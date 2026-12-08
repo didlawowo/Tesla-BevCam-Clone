@@ -2,8 +2,8 @@ import unittest
 
 import numpy as np
 
-from box_fit import box_iou, fit_box, project_box
-from pointcloud import CameraIntrinsics
+from bevtesla.box_fit import box_iou, fit_box, project_box
+from bevtesla.pointcloud import CameraIntrinsics
 
 
 class BoxFitTests(unittest.TestCase):
@@ -23,7 +23,7 @@ class BoxFitTests(unittest.TestCase):
         target = project_box(center, self.half, 0.0, self.intr)
         depth = np.full((539, 960), np.nan, np.float32)
         x1, y1, x2, y2 = np.rint(target).astype(int)
-        depth[max(0, y1):min(539, y2), max(0, x1):min(960, x2)] = 12.75
+        depth[max(0, y1) : min(539, y2), max(0, x1) : min(960, x2)] = 12.75
         fit = fit_box(target, depth, self.intr, (1.9, 1.5, 4.5), (960, 539))
         self.assertIsNotNone(fit)
         self.assertGreater(fit.iou, 0.6)
