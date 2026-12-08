@@ -1,0 +1,23 @@
+# gitleaks configuration.
+#
+# Starts from the upstream default ruleset rather than replacing it: the default
+# rules cover the providers that actually leak (cloud keys, GitHub/GitLab
+# tokens, private keys, JWTs), and re-declaring them by hand only guarantees
+# drifting behind upstream.
+title = "Tesla-BevCam-Clone"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Paths that produce findings with no secret in them."
+paths = [
+  # Local camera configurations hold RTSP addresses and credentials for the
+  # user's own rig. They are gitignored (configs/*.local.json); the allowlist
+  # only keeps a stray local file from failing the scan with a false positive.
+  '''^configs/.*\.local\.json$''',
+]
+
+# NOTE: no `regexes` allowlist entry on purpose. Allowlisting a *value* is how a
+# real leaked credential gets permanently excused. If a finding is a false
+# positive, narrow it by path; if it is real, rotate the credential.

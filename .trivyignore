@@ -1,0 +1,10 @@
+# CVEs deliberately not fixed, one per line, each with a reason and a review
+# date. An entry without both is not allowed to stay.
+#
+# Format:
+#   # CVE-YYYY-NNNNN: <why it does not apply, or why it cannot be fixed yet>
+#   #   — reviewed <YYYY-MM-DD>, next review <YYYY-MM-DD>
+#   CVE-YYYY-NNNNN
+#
+# Empty on purpose: nothing is currently whitelisted. Keep it that way when you
+# can — an ignore file that grows silently is worse than a red build.
