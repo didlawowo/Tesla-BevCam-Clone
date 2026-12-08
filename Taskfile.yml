@@ -1,0 +1,50 @@
+version: '3'
+
+# Commandes de développement du dépôt. Sur ce fork, le code Python vient de
+# l'amont et n'est pas formaté ruff : `fmt:check` ne vérifie donc que les
+# fichiers modifiés depuis origin/main, et `lint` couvre le socle certain
+# (syntaxe, noms indéfinis) sans réécrire le code hérité.
+
+tasks:
+  default:
+    desc: Afficher les tâches disponibles
+    cmds: [task --list]
+    silent: true
+
+  install:
+    desc: Créer le venv et installer les dépendances
+    cmds:
+      - python3 -m venv .venv
+      - .venv/bin/python -m pip install --upgrade pip
+      - .venv/bin/python -m pip install -r requirements.txt
+
+  fmt:
+    desc: Formater le code Python
+    cmds: ['ruff format .']
+
+  fmt:check:
+    desc: Vérifier le formatage des fichiers Python modifiés depuis origin/main
+    cmds:
+      - |
+        files=$(git diff --name-only origin/main...HEAD -- '*.py')
+        [ -z "$files" ] || ruff format --check $files
+
+  lint:
+    desc: Chercher les erreurs certaines (syntaxe, noms indéfinis)
+    cmds: ['ruff check --isolated --select E9,F63,F7,F82 .']
+
+  test:
+    desc: Lancer la suite de tests
+    cmds: ['python3 -m unittest discover -s tests -v']
+
+  ci:
+    desc: Pipeline local (format, lint, tests)
+    cmds:
+      - task: fmt:check
+      - task: lint
+      - task: test
+
+  clean:
+    desc: Supprimer les caches
+    cmds:
+      - rm -rf .ruff_cache .pytest_cache __pycache__ tests/__pycache__
